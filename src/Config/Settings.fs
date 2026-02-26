@@ -20,3 +20,11 @@ type PollingConfig =
     static member Default =
         { Targets = [||]
           HeartbeatIntervalSeconds = 30 }
+
+/// CORS configuration
+[<CLIMutable>]
+type CorsConfig =
+    { AllowedOrigins: string array }
+
+    static member Default =
+        { AllowedOrigins = [| "*" |] }

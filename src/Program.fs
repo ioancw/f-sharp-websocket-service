@@ -1,12 +1,27 @@
+open System
 open Microsoft.AspNetCore.Builder
+open Microsoft.Extensions.Configuration
 open Microsoft.Extensions.DependencyInjection
 open Microsoft.Extensions.Hosting
+open PollingService.Config
 open PollingService.Hubs
 open PollingService.Polling
 
 [<EntryPoint>]
 let main args =
     let builder = WebApplication.CreateBuilder(args)
+
+    // ──────────────────────────────────────────────
+    // Configuration
+    // ──────────────────────────────────────────────
+
+    let pollingConfig =
+        let section = builder.Configuration.GetSection("Polling").Get<PollingConfig>()
+        if box section |> isNull then PollingConfig.Default else section
+
+    let corsConfig =
+        let section = builder.Configuration.GetSection("Cors").Get<CorsConfig>()
+        if box section |> isNull then CorsConfig.Default else section
 
     // ──────────────────────────────────────────────
     // Services
@@ -18,25 +33,26 @@ let main args =
         .AddJsonProtocol()
     |> ignore
 
-    // CORS — allow your frontend/other services to connect.
-    // Tighten this for production!
+    // CORS — configurable via appsettings.json "Cors:AllowedOrigins"
     builder.Services.AddCors(fun opts ->
         opts.AddDefaultPolicy(fun policy ->
-            policy
-                .AllowAnyHeader()
-                .AllowAnyMethod()
-                .AllowCredentials()
-                .SetIsOriginAllowed(fun _ -> true)
-            |> ignore))
+            let p =
+                policy
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials()
+
+            if corsConfig.AllowedOrigins |> Array.contains "*" then
+                p.SetIsOriginAllowed(fun _ -> true) |> ignore
+            else
+                p.WithOrigins(corsConfig.AllowedOrigins) |> ignore))
     |> ignore
+
+    // Register polling configuration
+    builder.Services.AddSingleton<PollingConfig>(pollingConfig) |> ignore
 
     // Register pollers — swap DemoPoller for your real pollers
     builder.Services.AddSingleton<IToolPoller, DemoPoller>() |> ignore
-
-    // If you have multiple pollers, register them all:
-    // builder.Services.AddSingleton<IToolPoller>(fun sp ->
-    //     HttpToolPoller(config, sp.GetRequiredService<HttpClient>(),
-    //                    sp.GetRequiredService<ILogger<HttpToolPoller>>()) :> IToolPoller)
 
     // The background service that orchestrates everything
     builder.Services.AddHostedService<PollingBackgroundService>() |> ignore
@@ -62,7 +78,7 @@ let main args =
     app.MapHealthChecks("/health") |> ignore
 
     // Simple root endpoint for smoke testing
-    app.MapGet("/", fun () -> "Polling service is running. Connect to /events via SignalR.") |> ignore
+    app.MapGet("/", Func<string>(fun () -> "Polling service is running. Connect to /events via SignalR.")) |> ignore
 
     app.Run()
     0

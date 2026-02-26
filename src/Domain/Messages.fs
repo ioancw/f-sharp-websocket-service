@@ -56,8 +56,6 @@ module PollingEvent =
           Timestamp: DateTimeOffset }
 
     let toDto (event: PollingEvent) : EventDto =
-        let now = DateTimeOffset.UtcNow
-
         match event with
         | DataUpdate e ->
             { EventType = "DataUpdate"

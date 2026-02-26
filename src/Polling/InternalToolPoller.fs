@@ -11,6 +11,7 @@ open PollingService.Config
 /// Implement one of these per tool you want to integrate.
 type IToolPoller =
     abstract member ToolSource: ToolSource
+    abstract member Interval: TimeSpan
     abstract member Poll: unit -> Task<PollingEvent list>
 
 /// Example poller that hits an HTTP endpoint.
@@ -26,6 +27,7 @@ type HttpToolPoller(config: PollingTargetConfig, httpClient: HttpClient, logger:
 
     interface IToolPoller with
         member _.ToolSource = toolSource
+        member _.Interval = TimeSpan.FromSeconds(float config.IntervalSeconds)
 
         member _.Poll() =
             task {
@@ -45,7 +47,7 @@ type HttpToolPoller(config: PollingTargetConfig, httpClient: HttpClient, logger:
                         DataUpdate
                             {| Source = toolSource
                                Key = "raw_response"
-                               Value = response |> _.Substring(0, min 500 response.Length)
+                               Value = response[.. min 499 (response.Length - 1)]
                                Timestamp = DateTimeOffset.UtcNow |}
 
                     return [ event ]
@@ -74,6 +76,7 @@ type DemoPoller() =
 
     interface IToolPoller with
         member _.ToolSource = ToolSource.MarketData
+        member _.Interval = TimeSpan.FromSeconds(5.0)
 
         member _.Poll() =
             task {
