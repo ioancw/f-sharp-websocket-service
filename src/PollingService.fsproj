@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Order matters in F# -->
+    <Compile Include="Domain/Messages.fs" />
+    <Compile Include="Config/Settings.fs" />
+    <Compile Include="Hubs/EventHub.fs" />
+    <Compile Include="Polling/InternalToolPoller.fs" />
+    <Compile Include="Polling/PollingBackgroundService.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Core" Version="1.1.0" />
+    <PackageReference Include="FSharp.SystemTextJson" Version="1.3.13" />
+  </ItemGroup>
+
+</Project>
